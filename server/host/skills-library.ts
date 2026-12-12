@@ -443,7 +443,9 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
     turnSettings(bot: BotRecord, threadId: string, instance: TurnInstance, restrictsMcp: boolean, cwd?: string) {
       return {
         ...settingsTurnFields(cfg, DATA_DIR, restrictsMcp, undefined, cwd),
-        ...(instance.driverKind === "antigravityAgent" ? { skillFiles: turnSkillFiles(bot, threadId, instance) } : {}),
+        // Antigravity stages these files; Claude Code reads them where they are, so its turn adds their folders
+        // with --add-dir (drivers/claude.ts).
+        ...(instance.driverKind === "antigravityAgent" || instance.driverKind === "claudeAgent" ? { skillFiles: turnSkillFiles(bot, threadId, instance) } : {}),
       };
     },
 

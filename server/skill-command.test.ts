@@ -89,8 +89,9 @@ describe("words a person typed", () => {
     expect(host.turnSkillFiles(record, "thread")).toEqual([enabledSkillFile({ id: bot }, "standup")]);
     expect(host.turnSettings(record, "thread", { instanceId: "antigravity", driverKind: "antigravityAgent" }, true))
       .toMatchObject({ skillFiles: [enabledSkillFile({ id: bot }, "standup")], mcpFromUserConfig: false });
+    // A Claude turn adds these files' folders with --add-dir, so it can read an enabled skill it was given.
     expect(host.turnSettings(record, "thread", { instanceId: "claude", driverKind: "claudeAgent" }, false))
-      .not.toHaveProperty("skillFiles");
+      .toMatchObject({ skillFiles: [enabledSkillFile({ id: bot }, "standup")] });
     expect("error" in setSkillEnabled(bot, "standup", false)).toBe(false);
     expect(host.turnSkillFiles(record, "thread")).toEqual([]);
   });
