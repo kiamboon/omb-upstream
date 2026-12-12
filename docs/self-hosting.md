@@ -1213,16 +1213,20 @@ local requests: service trust (hosted workspace); without a session, loopback ma
 | Trust | Default for | A session-less loopback request may |
 |---|---|---|
 | `owner` | a self-hosted server, the desktop app | do everything, as today |
-| `service` | a hosted workspace: any of `OMB_ADMIN_URL`, `OMB_ADMIN_WORKSPACE` or `OMB_ADMIN_MEMBERSHIP` set (shared-workspace Full access only works there, so it is covered too) | read health, who-am-I, the bot list, a thread's messages and a bot's picture; open a thread; send through the guarded route; watch and stop its exact request; withdraw a queued line; **decline** a card; use the bots' own capability routes (`/api/internal/*`, which check their own per-turn token) |
+| `service` | a hosted workspace: any of `OMB_ADMIN_URL`, `OMB_ADMIN_WORKSPACE` or `OMB_ADMIN_MEMBERSHIP` set (shared-workspace Full access only works there, so it is covered too) | read health, who-am-I, the bot list, a thread's messages and a bot's picture; send through the guarded route; watch and stop its exact request; withdraw a queued line; **decline** a card; use the bots' own capability routes (`/api/internal/*`, which check their own per-turn token) |
 
 Under `service`, everything else from loopback needs a real session and
 answers 403: settings and keys (`/api/config`), instances, MCP servers,
 webhooks, sessions and pairing, people and sign-in lists, usage, budgets,
-the decision log, fleet, workspace backups, creating or loosening bots, and
-approving or answering any card. The Slack worker (the only session-less
-local caller a hosted workspace has) needs nothing more and keeps working
-unchanged. Sessions — a portal sign-in, an email sign-in or a pairing — work
-exactly as before, with their own scopes.
+the decision log, fleet, workspace backups, creating or loosening bots,
+approving or answering any card, and opening a conversation
+(`POST /api/bots/:id/tasks`, which a bot's own shell would otherwise use to
+open a Full-access one). A session-less local caller that opens conversations
+needs a session for that call; the rest of its path is unchanged. Whether a
+deployed relaying worker already signs in has not been checked against its
+own source, so treat that one call as unverified for your worker. Sessions —
+a portal sign-in, an email sign-in or a pairing — work exactly as before,
+with their own scopes.
 
 Set `OMB_LOOPBACK_TRUST=service` on a self-hosted server people share (with
 an email sign-in list, say), or `OMB_LOOPBACK_TRUST=owner` to opt a hosted
@@ -1250,11 +1254,11 @@ With `service` on a self-hosted server:
 **What `service` does not close yet.** Any bot's shell can still do
 everything the Slack worker does, and on a shared workspace that is a real
 gap: it can post into any bot's thread through the guarded route, including
-an existing Full-access thread (`expectedApprovalMode: "full"`), and while
-shared Full access is on it can open new Full-access threads. Either way the
-work runs with Full access and no card, so a user who can talk to a bot
-can get Full access through it. It can also stop a request and decline a
-card. It cannot approve a card, change settings, keys, people or sessions,
+an existing Full-access thread (`expectedApprovalMode: "full"`), so the work
+runs with Full access and no card and a user who can talk to a bot can get
+Full access through it. It cannot open one: opening a conversation needs a
+session. It can also stop a request and decline a card. It cannot approve a
+card, change settings, keys, people or sessions,
 or loosen a bot's permissions. The planned fix is a relay token that only
 the Slack worker holds, so these routes stop answering session-less loopback
 at all; until then, turn shared Full access on only where every user may

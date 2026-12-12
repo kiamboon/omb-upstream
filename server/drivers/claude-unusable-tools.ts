@@ -3,7 +3,9 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 import { claudeManagedPolicyFiles } from "../agents-bridge-switch.ts";
+import type { SendTurnInput } from "../contracts.ts";
 import { disabledNativeSkillNames } from "../native-skill-choices.ts";
+import { shellOff } from "./shell-off.ts";
 
 // Built-in Claude Code tools that work only in Claude Code's own terminal or app, yet ride every model call of a bot turn at
 // about 4,900 tokens: Workflow runs in the background, which a turn turns off, and needs a person opting in at /workflows;
@@ -88,6 +90,23 @@ export function unusableBuiltIns(turn: { isolated: boolean; listsTools: boolean;
   const askUser = turn.askUser && !mayDenyAskUser(turn.configured)
     && !settingsDenyFiles(turn.cwd ?? process.cwd(), turn.env ?? process.env, turn.managed).some((file) => mayDenyAskUser(denyList(file)));
   return askUser ? [...BUILT_INS_NO_BOT_CAN_USE, ...BUILT_INS_ASK_USER_REPLACES] : BUILT_INS_NO_BOT_CAN_USE;
+}
+
+/** The folders of the skill files this turn lists. An enabled Skills Library skill lives under the data folder, in
+ * skills-library/skills/<name>/, outside the turn's working folder, so without its folder Claude Code is refused Read
+ * on the SKILL.md of a skill the bot has enabled. Only these folders, never the library as a whole, and never a
+ * confined turn's. */
+export function claudeSkillDirs(turn: Pick<SendTurnInput, "skillFiles" | "guestConfined" | "linkLimited">): string[] {
+  return shellOff(turn) ? [] : [...new Set((turn.skillFiles ?? []).map((file) => dirname(file)))];
+}
+
+/** Reading a skill is the point of those folders; changing one is the Skills Library's own business. A permission
+ * rule names an absolute path as `//` and then the path itself with no leading slash and forward separators, the
+ * spelling the driver's own `GUEST_CLAUDE_PERMISSIONS` deny list uses for `/proc`. These rules go in that same
+ * `permissions.deny` list, never on `--disallowedTools`, whose path grammar nothing here establishes. */
+export function claudeSkillWriteRules(dirs: readonly string[]): string[] {
+  const spelt = (folder: string): string => `//${folder.replaceAll("\\", "/").replace(/^\/+/, "")}`;
+  return dirs.flatMap((folder) => [`Edit(${spelt(folder)}/**)`, `Write(${spelt(folder)}/**)`]);
 }
 
 /** A deny rule per native skill this bot switched off: Claude Code then refuses that skill both as a tool call and as a typed /name. */

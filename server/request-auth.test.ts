@@ -27,6 +27,7 @@ import {
   resolveLoopbackTrust,
   resolveRequestAuth,
   sanitizeSource,
+  serviceAllowed,
   serializeSessionCookie,
   sessionCookieName,
 } from "./request-auth.ts";
@@ -865,7 +866,6 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
     ["GET", "/api/threads/thread-1/messages?limit=0"],
     ["GET", "/api/threads/thread-1/messages?limit=200&before=m-1"],
     ["GET", "/api/attachments/0b3c9f2e-1a2b-4c5d-8e9f-0a1b2c3d4e5f.png"],
-    ["POST", "/api/bots/bot-1/tasks"],
     ["POST", "/api/bots/bot-1/messages/guarded"],
     ["GET", "/api/bots/bot-1/requests/job_0123456789abcdef?threadId=thread-1"],
     ["POST", "/api/bots/bot-1/requests/job_0123456789abcdef/interrupt"],
@@ -882,6 +882,9 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
     ["POST", "/api/webhooks"], ["GET", "/api/webhooks"],
     ["GET", "/api/auth/sessions"], ["DELETE", "/api/auth/sessions/sess-admin"], ["POST", "/api/auth/pairing"],
     ["POST", "/api/bots"], ["PATCH", "/api/bots/bot-1"], ["DELETE", "/api/bots/bot-1"],
+    // Opening a conversation is not a service route: a session-less shell would open Full-access conversations
+    // through it, so that one call needs a session like any other.
+    ["POST", "/api/bots/bot-1/tasks"],
     ["POST", "/api/instances"], ["GET", "/api/instances"], ["POST", "/api/mcp-servers"],
     ["POST", "/api/keys/test"], ["GET", "/api/usage"], ["GET", "/api/decisions"], ["GET", "/api/decisions.csv"],
     ["POST", "/api/fleet/workspaces"], ["POST", "/api/settings/custom-domain"], ["POST", "/api/workspace-backup/export"],
@@ -907,6 +910,15 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
       expect(denied.status).toBe(403);
       expect(denied.error).toMatch(/shared server.*sign in/);
     }
+  });
+
+  it("keeps opening a conversation off the service routes, so a session-less shell cannot start one", () => {
+    expect(serviceAllowed("POST", "/api/bots/bot-1/tasks")).toBe(false);
+    expect(serviceAllowed("POST", "/api/bots/bot_abc-1/tasks")).toBe(false);
+    const denied = check("POST", "/api/bots/bot-1/tasks", { trust: "service" });
+    expect(denied.auth).toBeNull();
+    expect(denied.status).toBe(403);
+    expect(denied.error).toMatch(/shared server.*sign in/);
   });
 
   it("lets a local check count the engines that can start a bot, as update.sh does, but no caller through a proxy", () => {
