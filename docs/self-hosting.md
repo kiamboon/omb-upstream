@@ -1222,7 +1222,9 @@ the decision log, fleet, workspace backups, creating or loosening bots,
 approving or answering any card, and opening a conversation
 (`POST /api/bots/:id/tasks`, which a bot's own shell would otherwise use to
 open a Full-access one). A session-less local caller that opens conversations
-needs a session for that call; the rest of its path is unchanged. Sessions —
+needs a session for that call; the rest of its path is unchanged. Whether a
+deployed relaying worker already signs in has not been checked against its
+own source, so treat that one call as unverified for your worker. Sessions —
 a portal sign-in, an email sign-in or a pairing — work exactly as before,
 with their own scopes.
 
