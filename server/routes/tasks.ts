@@ -209,6 +209,12 @@ export function createTaskRoutes(deps: TaskRouteDeps): RouteHandler & { deleteTa
     if (m && method === "DELETE") return json(res, 200, { discarded: deps.prepared?.threads.discard(m[1], m[2]) ?? false });
     m = path.match(/^\/api\/bots\/([\w-]+)\/tasks$/);
     if (m && method === "POST") {
+      // A shared server's bot shells are loopback callers too, and a conversation they opened started at Full access.
+      // The route left SERVICE_ALLOW (request-auth.ts) for that reason; this is the same refusal in the handler, so a
+      // later service route cannot reach it by accident. The machine's owner over loopback is unaffected.
+      if (auth.kind === "loopback" && auth.trust === "service") {
+        return json(res, 403, { error: "Opening a conversation on a shared server needs a signed-in session." });
+      }
       const body = await readBody(req);
       if (!body || typeof body !== "object" || Array.isArray(body)) return json(res, 400, { error: "body must be a JSON object" });
       if (body.prepare !== undefined && (body.prepare !== true || body.select !== false || body.cwd !== undefined || body.approvalMode !== undefined)) {

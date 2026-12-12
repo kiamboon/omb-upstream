@@ -402,14 +402,19 @@ describe("hosted bridge in the full server", () => {
     expect(health.status).toBe(200);
     expect(health.body.capabilities).toMatchObject({ guardedMessages: 1, guardedRequests: 1, sharedWorkspaceFullAccess: 1 });
     expect((await call("/api/bots?messages=0", { local: true })).status).toBe(200);
-    const task = await call(`/api/bots/${botId}/tasks`, { method: "POST", local: true, body: { title: "Slack · C1 · 1.0", approvalMode: "full" } });
+    // F6-F9 fix 4b: opening a conversation left the service routes, so a session-less shell cannot open one at all,
+    // Full access included. The worker still sends into a conversation a signed-in person opened.
+    const refusedTask = await call(`/api/bots/${botId}/tasks`, { method: "POST", local: true, body: { title: "Slack · C1 · 0.0", approvalMode: "full" } });
+    expect(refusedTask.status, JSON.stringify(refusedTask.body)).toBe(403);
+    expect(refusedTask.body.error).toMatch(/shared server/);
+    const task = await call(`/api/bots/${botId}/tasks`, { method: "POST", cookie: admin, body: { title: "Slack · C1 · 1.0" } });
     expect(task.status, JSON.stringify(task.body)).toBe(201);
     const threadId = task.body.task.threadId as string;
     const page = await call(`/api/threads/${threadId}/messages?limit=0`, { local: true });
     expect(page.status).toBe(200);
     const sendId = "slackjob_0123456789abcdef";
     const sent = await call(`/api/bots/${botId}/messages/guarded`, { method: "POST", local: true, body: {
-      threadId, text: "hello from Slack", sendId, expectedActiveLeafId: page.body.activeLeafId ?? null, expectedApprovalMode: "full",
+      threadId, text: "hello from Slack", sendId, expectedActiveLeafId: page.body.activeLeafId ?? null,
     } });
     expect(sent.status, JSON.stringify(sent.body)).toBe(202);
     expect((await call(`/api/bots/${botId}/requests/${sendId}?threadId=${threadId}`, { local: true })).status).toBe(200);
