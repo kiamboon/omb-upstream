@@ -712,7 +712,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
       const replaysUserMessages = turnCliVersion === null || versionAtLeast(turnCliVersion, CLAUDE_REPLAY_FLOOR);
       if (replaysUserMessages) extraArgs["replay-user-messages"] = null;
       const isolated = !inheritsUserConfig(turnEnvironment); const projectSettingsOnly = isolated && claudeCliSupports(turnCliVersion, "--setting-sources"); const skillDirs = claudeSkillDirs(turn);
-      const disallowed = [...(config.disallowedTools ?? []), ...unusableBuiltIns({ isolated, listsTools: config.tools !== undefined, guest: shellOff(turn), askUser: allowsQuestions(turn.toolScope), configured: config.disallowedTools, cwd: turn.cwd, env: turnEnvironment }), ...claudeDisabledNativeSkillRules(botId), ...claudeSkillWriteRules(skillDirs)];
+      const disallowed = [...(config.disallowedTools ?? []), ...unusableBuiltIns({ isolated, listsTools: config.tools !== undefined, guest: shellOff(turn), askUser: allowsQuestions(turn.toolScope), configured: config.disallowedTools, cwd: turn.cwd, env: turnEnvironment }), ...claudeDisabledNativeSkillRules(botId)];
       if (turn.toolScope !== undefined && (!isolated || turn.mcpFromUserConfig || turnCliVersion === null || !claudeCliSupports(turnCliVersion, "--strict-mcp-config"))) {
         throw new Error("Claude cannot confirm a restricted MCP configuration for this account. Disable inherited Claude MCP servers and use a current, identifiable Claude CLI before using tool selection.");
       }
@@ -843,7 +843,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
         const userHooks = withUserClaudeHooks(own.hooks as Record<string, unknown> | undefined, env);
         if (userHooks) own.hooks = userHooks;
       }
-      if (shellOff(turn)) own.permissions = GUEST_CLAUDE_PERMISSIONS;
+      if (shellOff(turn)) own.permissions = GUEST_CLAUDE_PERMISSIONS; else if (skillDirs.length) own.permissions = { deny: claudeSkillWriteRules(skillDirs) };
       // Approvals and browser credentials expire at the turn boundary; native background workers and cron jobs must not outlive it.
       env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS = env.CLAUDE_CODE_DISABLE_CRON = "1";
       // Never for a guest: restricted mode leaves project settings out, and a hook is a command. The MCP output limit comes after, so one the bot set there is kept.
