@@ -54,7 +54,7 @@ const SERVICE_SCOPES: readonly Scope[] = ["client"];
  *
  * Open risk: a bot's shell is a loopback caller too, so it can do everything the Slack worker does: post into any
  * bot's thread through the guarded route, including an existing Full-access thread, stop a request and decline a card.
- * Opening a conversation is no longer one of them: it needs a session. Planned fix for the rest: a relay token only
+ * Opening a conversation is not one of them: it needs a session. Planned fix for the rest: a relay token only
  * the Slack worker holds, so these routes stop answering session-less loopback. */
 export const SERVICE_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: RegExp }> = [
   { methods: ["GET"], path: /^\/api\/health$/ },

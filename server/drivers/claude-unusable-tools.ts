@@ -100,9 +100,11 @@ export function claudeSkillDirs(turn: Pick<SendTurnInput, "skillFiles" | "guestC
   return shellOff(turn) ? [] : [...new Set((turn.skillFiles ?? []).map((file) => dirname(file)))];
 }
 
-/** Reading a skill is the point of those folders; changing one is the Skills Library's own business. */
+/** Reading a skill is the point of those folders; changing one is the Skills Library's own business. Claude Code
+ * 2.1.284 spells an absolute path in a permission rule as `//` and then the path without its own leading slash, as
+ * the driver's `Read(//proc/**)` does, so a folder that is already absolute takes exactly one slash more. */
 export function claudeSkillWriteRules(dirs: readonly string[]): string[] {
-  return dirs.flatMap((folder) => [`Edit(//${folder}/**)`, `Write(//${folder}/**)`]);
+  return dirs.flatMap((folder) => [`Edit(/${folder}/**)`, `Write(/${folder}/**)`]);
 }
 
 /** A deny rule per native skill this bot switched off: Claude Code then refuses that skill both as a tool call and as a typed /name. */

@@ -192,7 +192,7 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
 
   /** The turn's Skills Library files alone, and nothing at all when it has none, so a turn without one is unchanged. */
   const libraryTurnSkillFiles = (bot: BotRecord, threadId: string, instance?: TurnInstance): { skillFiles?: string[] } => {
-    const root = join(skillsLibraryRoot(DATA_DIR), "skills") + sep;
+    const root = resolve(join(skillsLibraryRoot(DATA_DIR), "skills")) + sep;
     const files = turnSkillFiles(bot, threadId, instance).filter((file) => resolve(file).startsWith(root));
     return files.length ? { skillFiles: files } : {};
   };

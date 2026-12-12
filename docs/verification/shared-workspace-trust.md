@@ -15,13 +15,17 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   `service`); the desktop app always keeps `owner` behind its per-launch
   capability. Under `service` a session-less loopback request may use only
   `SERVICE_ALLOW` (`server/request-auth.ts`): health, who-am-I, edition,
-  brand, the bot list, thread messages, attachments, new threads, the guarded
-  send, the exact request fence and its stop, withdrawing a queued line,
+  brand, the bot list, thread messages, attachments, the guarded send, the
+  exact request fence and its stop, withdrawing a queued line,
   `POST /api/threads/:id/respond` (decline only), and the bots' capability
-  routes under `/api/internal/*`. Everything else answers 403. That is
-  exactly the set the cloud Slack worker calls (checked against the cloud
-  repository's worker source, every released version), so the deployed
-  worker needs no change.
+  routes under `/api/internal/*`. Everything else answers 403. Opening a
+  conversation (`POST /api/bots/:id/tasks`) is **not** in the set: a bot's
+  own shell is a loopback caller too and opened Full-access conversations
+  through it, so that one call needs a session. A relaying worker that opens
+  conversations must therefore hold a session for that call; the rest of its
+  path is unchanged. The cloud repository's worker source was not re-checked
+  for this change and is not readable from here, so whether the deployed
+  worker already signs in is unverified.
 - **The CLI under service trust.** `openmausbot serve` hands the server it
   starts a per-launch secret over the server's stdin; that secret opens
   `/api/auth/pairing` for that CLI alone, so `serve` still prints the first
@@ -74,8 +78,9 @@ pnpm exec vitest run server/request-auth.test.ts server/decision-log.test.ts \
 - `server/hosted-access.test.ts` ("treats a session-less local caller as a
   service by default") boots a portal-membership workspace with shared Full
   access and no override: the start-up log line, the worker's whole path over
-  loopback (health, bot list, a Full-access thread, a guarded send, its
-  request fence), 403 for `PUT /api/config`, `POST /api/webhooks`, session
+  loopback (health, bot list, a guarded send into a Full-access thread an
+  admin session opened, its request fence), 403 for opening a conversation
+  session-less, 403 for `PUT /api/config`, `POST /api/webhooks`, session
   list and revocation, bot creation and loosening, and an unguarded send,
   with nothing changed afterwards; then an admin portal session saves the
   retention window and reads `membership`. The other cases in that file keep
@@ -103,9 +108,9 @@ pnpm exec vitest run server/request-auth.test.ts server/decision-log.test.ts \
 - "Always allow" by a refused member is covered by code, not by the fake
   engine, whose cards carry no allow key.
 - Not closed: a bot's shell under `service` trust can still use the guarded
-  route to post into an existing Full-access thread, or open one while shared
-  Full access is on, so a member can get Full-access work done without a
-  card. It can also stop a request and decline a card, and read files its
+  route to post into an existing Full-access thread, so a member can get
+  Full-access work done without a card. Opening one is closed: that needs a
+  session. It can also stop a request and decline a card, and read files its
   user owns. A worker-only relay token is the planned fix.
 - The Settings screens and the sign-in redirect were checked by rendering and
   unit tests, not in Electron or a browser.

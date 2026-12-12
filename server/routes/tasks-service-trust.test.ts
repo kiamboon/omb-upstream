@@ -1,4 +1,4 @@
-// F6-F9 fix 4a: POST /api/bots/:botId/tasks refuses a session-less caller under service trust (a shared server, where
+// POST /api/bots/:botId/tasks refuses a session-less caller under service trust (a shared server, where
 // every bot's own shell is a loopback caller too) and creates nothing. The machine's owner over owner-trust loopback,
 // which is the desktop app and a headless server's own operator, is unchanged.
 import { mkdirSync, rmSync } from "node:fs";

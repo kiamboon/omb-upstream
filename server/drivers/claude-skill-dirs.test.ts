@@ -33,9 +33,13 @@ describe("ClaudeDriver skill folders (fake CLI)", () => {
     expect(added).toEqual([dirname(alpha), dirname(beta)]);
     const denied = seen.argv.flatMap((arg, index) => seen.argv[index - 1] === "--disallowedTools" ? arg.split(",") : []);
     for (const folder of [dirname(alpha), dirname(beta)]) {
-      expect(denied).toContain(`Edit(//${folder}/**)`);
-      expect(denied).toContain(`Write(//${folder}/**)`);
+      // Claude Code 2.1.284 spells an absolute path with two slashes and then the path without its own leading one,
+      // the same as the driver's `Read(//proc/**)`. A third slash denies nothing, so the count is the assertion.
+      const spelt = `//${folder.replace(/^\//, "")}`;
+      expect(denied).toContain(`Edit(${spelt}/**)`);
+      expect(denied).toContain(`Write(${spelt}/**)`);
     }
+    expect(denied.filter((rule) => rule.includes("///"))).toEqual([]);
   });
 
   it("gives a confined turn none of them", async () => {

@@ -882,8 +882,8 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
     ["POST", "/api/webhooks"], ["GET", "/api/webhooks"],
     ["GET", "/api/auth/sessions"], ["DELETE", "/api/auth/sessions/sess-admin"], ["POST", "/api/auth/pairing"],
     ["POST", "/api/bots"], ["PATCH", "/api/bots/bot-1"], ["DELETE", "/api/bots/bot-1"],
-    // F6-F9 fix 4b: opening a conversation is no longer a service route. A session-less shell opened Full-access
-    // conversations through it, so the cloud Slack worker signs in for this one like any other caller.
+    // Opening a conversation is not a service route: a session-less shell would open Full-access conversations
+    // through it, so that one call needs a session like any other.
     ["POST", "/api/bots/bot-1/tasks"],
     ["POST", "/api/instances"], ["GET", "/api/instances"], ["POST", "/api/mcp-servers"],
     ["POST", "/api/keys/test"], ["GET", "/api/usage"], ["GET", "/api/decisions"], ["GET", "/api/decisions.csv"],

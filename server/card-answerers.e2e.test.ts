@@ -303,9 +303,9 @@ posixOnly("who may answer a card on a shared workspace", () => {
     expect((await decision(requestId, "user-denied"))?.actor).toEqual({ kind: "worker" });
     expect((await settledCard(bot.threadId, requestId))?.card.answeredBy).toEqual({ kind: "worker" });
 
-    // A Slack-shaped request: opening a conversation is no longer a service route (F6-F9 fix 4b), so the worker can
-    // only send into one a signed-in person opened, through the guarded route, where no person can be named. Any
-    // member may approve that card in OpenMausBot, as before; nothing waits on an admin.
+    // A Slack-shaped request: opening a conversation is not a service route, so the worker can only send into one a
+    // signed-in person opened, through the guarded route, where no person can be named. Any member may approve that
+    // card in OpenMausBot, as before; nothing waits on an admin.
     expect((await api("POST", `/api/bots/${bot.id}/tasks`, { title: "Slack · C1 · 0.0" })).status).toBe(403);
     const task = await api("POST", `/api/bots/${bot.id}/tasks`, { title: "Slack · C1 · 1.0" }, ADA);
     expect(task.status, JSON.stringify(task.body)).toBe(201);

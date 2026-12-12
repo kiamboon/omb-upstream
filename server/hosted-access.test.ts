@@ -402,8 +402,9 @@ describe("hosted bridge in the full server", () => {
     expect(health.status).toBe(200);
     expect(health.body.capabilities).toMatchObject({ guardedMessages: 1, guardedRequests: 1, sharedWorkspaceFullAccess: 1 });
     expect((await call("/api/bots?messages=0", { local: true })).status).toBe(200);
-    // F6-F9 fix 4b: opening a conversation left the service routes, so a session-less shell cannot open one at all,
-    // Full access included. The worker still sends into a conversation a signed-in person opened.
+    // Opening a conversation is not a service route, so a session-less shell cannot open one at all. A Full-access
+    // one cannot be opened here by anyone: a new Full task needs a loopback caller (tasks.ts), which a session is
+    // not, so the guarded send below is into an Ask conversation an admin session opened.
     const refusedTask = await call(`/api/bots/${botId}/tasks`, { method: "POST", local: true, body: { title: "Slack · C1 · 0.0", approvalMode: "full" } });
     expect(refusedTask.status, JSON.stringify(refusedTask.body)).toBe(403);
     expect(refusedTask.body.error).toMatch(/shared server/);

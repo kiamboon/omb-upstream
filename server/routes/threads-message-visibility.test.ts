@@ -1,5 +1,5 @@
-// F6-F9 fix 2: GET /api/threads/:threadId/messages checks the viewer may see the conversation before it answers,
-// the same check /goals already makes.
+// GET /api/threads/:threadId/messages checks the viewer may see the conversation before it answers, the same check
+// /goals already makes. The route gate answers 404 first on every live path; this is the handler's own check.
 import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";

@@ -213,6 +213,7 @@ export function createTaskRoutes(deps: TaskRouteDeps): RouteHandler & { deleteTa
       // The route left SERVICE_ALLOW (request-auth.ts) for that reason; this is the same refusal in the handler, so a
       // later service route cannot reach it by accident. The machine's owner over loopback is unaffected.
       if (auth.kind === "loopback" && auth.trust === "service") {
+        req.resume();
         return json(res, 403, { error: "Opening a conversation on a shared server needs a signed-in session." });
       }
       const body = await readBody(req);

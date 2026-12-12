@@ -1,4 +1,4 @@
-// F6-F9 fix 1: a session-less loopback caller under service trust (a shared server, where every bot's shell is a
+// A session-less loopback caller under service trust (a shared server, where every bot's shell is a
 // loopback caller too) reads as a member, not as the machine's owner. Owner trust is unchanged.
 import { rmSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
