@@ -13,7 +13,9 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   defaults to `service`; a self-hosted server keeps `owner`;
   `OMB_LOOPBACK_TRUST=owner|service` overrides (anything else means
   `service`); the desktop app always keeps `owner` behind its per-launch
-  capability. Under `service` a session-less loopback request may use only
+  capability. Under `service` a session-less loopback request reads as a plain
+  member (`server/host/visibility-host.ts`), so a restricted bot and its
+  conversations stay out of its reach, and it may use only
   `SERVICE_ALLOW` (`server/request-auth.ts`): health, who-am-I, edition,
   brand, the bot list, thread messages, attachments, the guarded send, the
   exact request fence and its stop, withdrawing a queued line,
@@ -22,8 +24,12 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   conversation (`POST /api/bots/:id/tasks`) is **not** in the set: a bot's
   own shell is a loopback caller too and opened Full-access conversations
   through it, so that one call needs a session. A relaying worker that opens
-  conversations must therefore hold a session for that call; the rest of its
-  path is unchanged. The cloud repository's worker source was not re-checked
+  **Ask** conversations must therefore hold a session for that call; the rest
+  of its path is unchanged. One that opened **Full-access** conversations has
+  no session-based form on a hosted workspace at all: `approvalMode: "full"`
+  needs `auth.kind === "loopback"` (`server/routes/tasks.ts`), which a session
+  is not, and widening an Ask conversation to Full is refused there too. Such
+  a deployment needs `OMB_LOOPBACK_TRUST=owner` or the planned relay token. The cloud repository's worker source was not re-checked
   for this change and is not readable from here, so whether the deployed
   worker already signs in is unverified.
 - **The CLI under service trust.** `openmausbot serve` hands the server it
