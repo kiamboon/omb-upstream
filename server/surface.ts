@@ -256,7 +256,12 @@ function ownFilesSentence(own: { bot: string; botId?: string; platform: NodeJS.P
   if (lent?.length) {
     return ` A file or folder at a path of this computer${example ? ` (a path such as ${example})` : ""} is on this computer${unreachable}. A file or folder on ${theirComputer(lent).theirs} is on that computer: reach it only through shared_computer, as above. When they don't say which computer a file is on, ask in one line.${own.desktopApp === false ? "" : ` ${switchLine}`}`;
   }
-  return ` A file or folder on the person's own computer (${example ? `a path such as ${example}, ` : ""}their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer${unreachable}, and it is never one of the shared computers. ${switchLine}`;
+  // Nothing lent, and no desktop app runs here either: naming the switch ordered a move that can never happen, and a
+  // bot asked to read a file under the server's own /home called select_computer instead of its file tools.
+  const ownFiles = own.desktopApp === false
+    ? " No desktop app runs on this server, so it cannot be switched to This computer from here. Files this bot can already read, its own working folders and the skill files named in its prompt, are read with its file tools as usual."
+    : ` ${switchLine}`;
+  return ` A file or folder on the person's own computer (${example ? `a path such as ${example}, ` : ""}their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer${unreachable}, and it is never one of the shared computers.${ownFiles}`;
 }
 
 /** A Cloud home without the shared-computer tools cannot reach the person's own computer at all. */
