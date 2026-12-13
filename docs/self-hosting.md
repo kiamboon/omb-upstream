@@ -1228,11 +1228,11 @@ conversations needs a session for that call; the rest of its path is
 unchanged. A caller that opened **Full-access** conversations has no
 session-based equivalent on a hosted workspace: a session is not a loopback
 caller, so `approvalMode: "full"` answers 403 for it too, and widening an Ask
-conversation to Full is refused on a hosted workspace as well. The two ways
-out are `OMB_LOOPBACK_TRUST=owner`, which re-opens the bot-shell gap below,
-or waiting for the relay token. Whether a deployed relaying worker already
-signs in has not been checked against its own source, so treat that one call
-as unverified for your worker. Sessions —
+conversation to Full is refused on a hosted workspace as well. Such a
+deployment has no supported replacement here yet; restoring it is the
+operator's decision, not a setting to copy. Whether a deployed relaying
+worker already signs in has not been checked against its own source, so
+treat that one call as unverified for your worker. Sessions —
 a portal sign-in, an email sign-in or a pairing — work exactly as before,
 with their own scopes.
 

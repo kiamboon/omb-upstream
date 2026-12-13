@@ -31,9 +31,10 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   no session-based form on a hosted workspace at all: `approvalMode: "full"`
   needs `auth.kind === "loopback"` (`server/routes/tasks.ts`), which a session
   is not, and widening an Ask conversation to Full is refused there too. Such
-  a deployment needs `OMB_LOOPBACK_TRUST=owner` or the planned relay token. The cloud repository's worker source was not re-checked
-  for this change and is not readable from here, so whether the deployed
-  worker already signs in is unverified.
+  a deployment has no supported replacement in this change. The cloud
+  repository's worker source was not re-checked for this change and is not
+  readable from here, so whether the deployed worker already signs in is
+  unverified.
 - **The CLI under service trust.** `openmausbot serve` hands the server it
   starts a per-launch secret over the server's stdin; that secret opens
   `/api/auth/pairing` for that CLI alone, so `serve` still prints the first
