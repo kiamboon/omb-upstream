@@ -26,7 +26,12 @@ export function createVisibilityHost(deps: VisibilityHostDeps) {
   const store = { get bots() { return deps.store().bots; }, get groups() { return deps.store().groups; }, bot: (id: string) => deps.store().bot(id),
     group: (id: string) => deps.store().group(id), botByThread: (id: string) => deps.store().botByThread(id), groupByThread: (id: string) => deps.store().groupByThread(id) };
   function viewerFor(auth: RequestAuth): Viewer {
-    if (auth.kind === "loopback" || (auth.scopes.includes("admin") && !deps.team)) return SEES_EVERYTHING;
+    // On a shared server every bot's own shell is a loopback caller too, so a session-less one reads as a plain member:
+    // a restricted bot and its conversations stay out of its reach. Owner trust is still the machine's owner. On a Team
+    // Cloud every conversation has an audience of its own and a member with no address is in none of them, so the
+    // Cloud's own worker, which relays on a named person's behalf, still reads as the service it is.
+    if (auth.kind === "loopback") return auth.trust === "service" && !deps.team ? { kind: "member" } : SEES_EVERYTHING;
+    if (auth.scopes.includes("admin") && !deps.team) return SEES_EVERYTHING;
     if (auth.scopes.includes("admin")) return { kind: "all", email: auth.session.email ?? "" };
     return { kind: "member", ...(auth.session.email ? { email: auth.session.email } : {}) };
   }

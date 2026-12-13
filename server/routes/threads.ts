@@ -184,7 +184,8 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
     m = path.match(/^\/api\/threads\/([\w-]+)\/messages$/);
     if (m && method === "GET") {
       const threadId = m[1];
-      if (!store.botByThread(threadId) && !store.groupByThread(threadId)) {
+      // The same check /goals makes: a conversation this viewer cannot see answers as a missing one.
+      if (!visible.thread(threadId) || (!store.botByThread(threadId) && !store.groupByThread(threadId))) {
         return json(res, 404, { error: "no such conversation" });
       }
       const limit = pageSize(url.searchParams.get("limit"));

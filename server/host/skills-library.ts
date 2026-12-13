@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { skillCalls, skillCommandTurnText } from "../../shared/skill-command.ts";
 import { isSkillSwitchAction, type SkillRequestCardData, type SkillShareRecord } from "../../shared/skill-request.ts";
@@ -188,6 +188,13 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
       ...ws.map((skill) => skill.file),
       ...importsFor(bot, conversationSkills(bot, threadId), instance).map((skill) => skill.file),
       ...importsFor(bot, assigned, instance).map((skill) => skill.file)])];
+  };
+
+  /** The turn's Skills Library files alone, and nothing at all when it has none, so a turn without one is unchanged. */
+  const libraryTurnSkillFiles = (bot: BotRecord, threadId: string, instance?: TurnInstance): { skillFiles?: string[] } => {
+    const root = resolve(join(skillsLibraryRoot(DATA_DIR), "skills")) + sep;
+    const files = turnSkillFiles(bot, threadId, instance).filter((file) => resolve(file).startsWith(root));
+    return files.length ? { skillFiles: files } : {};
   };
 
   const engineOf = (instance: TurnInstance | undefined): SkillTurnEngine | undefined => {
@@ -443,7 +450,11 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
     turnSettings(bot: BotRecord, threadId: string, instance: TurnInstance, restrictsMcp: boolean, cwd?: string) {
       return {
         ...settingsTurnFields(cfg, DATA_DIR, restrictsMcp, undefined, cwd),
+        // Antigravity stages every one of these files. Claude Code reads a skill where it is, and the staging links
+        // the bot's own, workspace and imported skills into the turn's folder, so only a Skills Library skill, which
+        // lives under the data folder and is named by its path, needs its folder added (drivers/claude.ts).
         ...(instance.driverKind === "antigravityAgent" ? { skillFiles: turnSkillFiles(bot, threadId, instance) } : {}),
+        ...(instance.driverKind === "claudeAgent" ? libraryTurnSkillFiles(bot, threadId, instance) : {}),
       };
     },
 

@@ -81,6 +81,10 @@ describe("words a person typed", () => {
     expect(libraryHost.skillsIndex(mate, "thread", engine)).not.toContain(name);
     expect(libraryHost.expandSkillCommand(mate, "thread", "/" + name, engine, [], true)).toContain(JSON.stringify(librarySkillFilePath(name)));
     expect(libraryHost.turnSkillFiles(mate, "thread", engine)).toContain(librarySkillFilePath(name));
+    // A Claude turn is given the library file, so drivers/claude.ts can add its folder and Claude may read it.
+    const claude = { instanceId: "claude", driverKind: "claudeAgent" };
+    expect((libraryHost.turnSettings(mate, "thread", claude, false) as { skillFiles?: string[] }).skillFiles)
+      .toContain(librarySkillFilePath(name));
   });
 
   it("offers only enabled skill files for driver staging", () => {
@@ -89,6 +93,7 @@ describe("words a person typed", () => {
     expect(host.turnSkillFiles(record, "thread")).toEqual([enabledSkillFile({ id: bot }, "standup")]);
     expect(host.turnSettings(record, "thread", { instanceId: "antigravity", driverKind: "antigravityAgent" }, true))
       .toMatchObject({ skillFiles: [enabledSkillFile({ id: bot }, "standup")], mcpFromUserConfig: false });
+    // A Claude turn gets a folder added only for a Skills Library skill, and this bot's own skill is not one.
     expect(host.turnSettings(record, "thread", { instanceId: "claude", driverKind: "claudeAgent" }, false))
       .not.toHaveProperty("skillFiles");
     expect("error" in setSkillEnabled(bot, "standup", false)).toBe(false);
