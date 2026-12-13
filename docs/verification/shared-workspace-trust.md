@@ -13,9 +13,11 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   defaults to `service`; a self-hosted server keeps `owner`;
   `OMB_LOOPBACK_TRUST=owner|service` overrides (anything else means
   `service`); the desktop app always keeps `owner` behind its per-launch
-  capability. Under `service` a session-less loopback request reads as a plain
-  member (`server/host/visibility-host.ts`), so a restricted bot and its
-  conversations stay out of its reach, and it may use only
+  capability. Under `service` a session-less loopback request on a shared
+  server reads as a plain member (`server/host/visibility-host.ts`), so a
+  restricted bot and its conversations stay out of its reach; on a Team Cloud
+  it stays the service it is and sees everything, because there every
+  conversation has an audience of its own. Either way it may use only
   `SERVICE_ALLOW` (`server/request-auth.ts`): health, who-am-I, edition,
   brand, the bot list, thread messages, attachments, the guarded send, the
   exact request fence and its stop, withdrawing a queued line,
@@ -115,8 +117,9 @@ pnpm exec vitest run server/request-auth.test.ts server/decision-log.test.ts \
   engine, whose cards carry no allow key.
 - Not closed: a bot's shell under `service` trust can still use the guarded
   route to post into an existing Full-access thread, so a member can get
-  Full-access work done without a card. Opening one is closed: that needs a
-  session. It can also stop a request and decline a card, and read files its
+  Full-access work done without a card. Opening one is closed: opening a
+  conversation needs a session, and on a hosted workspace a session cannot
+  open a Full-access one either. It can also stop a request and decline a card, and read files its
   user owns. A worker-only relay token is the planned fix.
 - The Settings screens and the sign-in redirect were checked by rendering and
   unit tests, not in Electron or a browser.
