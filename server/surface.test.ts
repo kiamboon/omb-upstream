@@ -479,6 +479,26 @@ describe("surfacePrompt", () => {
     // Nothing lent: unchanged.
     expect(surfacePrompt({ computer: null, browser: true }, { canSelect: true, lentToServer: [], worksOnAuto: true })).not.toContain("No other computer is set");
   });
+
+  // With nothing lent either, the own-files line still ordered the switch: a bot on a VPS asked to read a skill file
+  // under the server's own /home called select_computer for This computer, which was refused, instead of reading it.
+  it("on a server with no desktop app and nothing lent, does not order a switch to This computer", () => {
+    const vps = { bot: "MORSE", platform: "linux" as const, desktopApp: false };
+    const none = surfacePrompt({ computer: null, browser: true }, { canSelect: true, thisComputer: vps });
+    expect(none).not.toContain("switch it to This computer");
+    expect(none).not.toContain("select_computer with surface \"local\"");
+    expect(none).toContain("No desktop app runs on this server, so it cannot be switched to This computer from here. Files this bot can already read, its own working folders and the skill files named in its prompt, are read with its file tools as usual.");
+    // A place the person chose, still no desktop app: same.
+    const vm = surfacePrompt({ computer: "vm", browser: false }, { canSelect: true, thisComputer: vps });
+    expect(vm).not.toContain("switch it to This computer");
+    expect(vm).not.toContain("select_computer with surface \"local\"");
+    // Where the desktop app does run, the switch line is unchanged, and leaving desktopApp out keeps that behaviour.
+    const withApp = surfacePrompt({ computer: null, browser: true }, { canSelect: true, thisComputer: { ...vps, desktopApp: true } });
+    expect(withApp).toContain("switch it to This computer");
+    const unset = surfacePrompt({ computer: null, browser: true }, { canSelect: true, thisComputer: { bot: "MORSE", platform: "linux" as const } });
+    expect(unset).toContain("switch it to This computer");
+    expect(unset).toBe(withApp);
+  });
 });
 
 describe("surface parsing", () => {
