@@ -288,7 +288,8 @@ describe("openai-compat Local VM tools", () => {
     const system = requests[0]!.messages.map(message => text(message.content)).join("\n");
     expect(toolNames(requests[0])).toContain("agents_select_computer");
     expect(system).toContain("A file or folder on the person's own computer");
-    expect(system).toContain("This bot works on its Private desktop, not on this computer. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface \"local\"");
+    expect(system).toContain("No desktop app runs on this server");
+    expect(system).not.toContain("switch it to This computer");
     expect(system).not.toContain("Settings → Computers");
     const answer = JSON.parse(text(requests[1]!.messages.find(message => message.role === "tool")?.content)) as { ok: boolean; result: string };
     expect(answer.ok).toBe(false);
