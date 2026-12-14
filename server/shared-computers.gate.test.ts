@@ -8,6 +8,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 import { createComputerSharing } from "../electron/computer-sharing.mjs";
 
+import { NO_DESKTOP_APP_SWITCH } from "./surface.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { freePortBlock } from "./testing/ports.ts";
 
@@ -195,9 +196,10 @@ it("features.sharedComputers true brings the whole surface back, for every paire
   expect(listed.status).toBe(200);
   // A bot not on This computer is told it is never in this list. The fixture's Mac is lent, but this conversation was not
   // started by the person, so the bot gets the reason and a line to pass on instead of an empty list that reads as offline.
+  // No desktop app runs on this fixture server, so the reply says the switch cannot be made instead of ordering it (BACK-801).
   expect(listed.body).toEqual({
     computers: [],
-    thisComputer: expect.stringContaining("This computer itself is never in this list"),
+    thisComputer: `This computer itself is never in this list and needs no sharing. ${NO_DESKTOP_APP_SWITCH}`,
     unavailable: expect.stringContaining("only a conversation the person started themselves"),
     say: expect.stringContaining("Only a conversation you start yourself"),
   });

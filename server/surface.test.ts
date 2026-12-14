@@ -21,6 +21,8 @@ import {
   surfaceOfComputerKind,
   surfacePrompt,
   thisComputerSwitch,
+  thisComputerSwitchOrNoDesktopApp,
+  NO_DESKTOP_APP_SWITCH,
   whereWorksControl,
 } from "./surface.ts";
 
@@ -635,6 +637,25 @@ describe("files on this computer while the bot works elsewhere", () => {
     expect(text).toContain("switch it to This computer: ask the person to open Bot's screen in this chat and choose This computer under “Where Ada works”.");
     expect(text).not.toContain("select_computer");
     expect(thisComputerSwitch({ place: null, bot: "Ada", canSelect: false })).toMatch(/^This bot does not work on this computer this turn\./);
+  });
+
+  // On a server no desktop app runs (a VPS such as kg01) a switch to This computer is always refused, so every reply
+  // that carried it sent a bot down a dead end: the list_shared_computers reply and the note vm_exec adds to a command
+  // that failed on a host path both did (BACK-801). One helper decides it for all of them.
+  it("says no desktop app runs instead of the switch, on a server where none does", () => {
+    const plain = { place: "vm" as const, bot: "Ada", botId: "bot-7", canSelect: true };
+    const text = thisComputerSwitchOrNoDesktopApp({ ...plain, desktopApp: false });
+    expect(text).toBe(NO_DESKTOP_APP_SWITCH);
+    expect(text).not.toContain("switch it to This computer");
+    expect(text).not.toContain("select_computer");
+    expect(text).not.toContain("app_settings");
+    expect(text).not.toContain("“Where Ada works”");
+    // A caller with more to say on such a server says it after that sentence.
+    expect(thisComputerSwitchOrNoDesktopApp({ ...plain, desktopApp: false }, " Read it with your file tools.")).toBe(`${NO_DESKTOP_APP_SWITCH} Read it with your file tools.`);
+    // Where the desktop app does run, and where a caller says nothing about it, the switch is unchanged.
+    expect(thisComputerSwitchOrNoDesktopApp({ ...plain, desktopApp: true })).toBe(thisComputerSwitch(plain));
+    expect(thisComputerSwitchOrNoDesktopApp(plain)).toBe(thisComputerSwitch(plain));
+    expect(thisComputerSwitchOrNoDesktopApp({ ...plain, desktopApp: true }, " Read it with your file tools.")).toBe(thisComputerSwitch(plain));
   });
 
   it("offers the switch in the prompt of a bot on its Private desktop, for any engine", () => {

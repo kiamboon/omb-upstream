@@ -269,8 +269,9 @@ describe("openai-compat Local VM tools", () => {
     expect(shown.filter((message: any) => message.card)).toEqual([]);
   }, 60_000);
 
-  // An API model on its Private desktop, asked for the person's OneDrive folder, sent them to a settings screen that does not exist.
-  it("offers an API model on its Private desktop the switch to This computer for the person's own files", async () => {
+  // An API model on its Private desktop, asked for the person's OneDrive folder, sent them to a settings screen that does
+  // not exist. This fixture server runs no desktop app, so neither the prompt nor the note names a switch it cannot make.
+  it("tells an API model on its Private desktop that this server has no desktop app to switch to, for the person's own files", async () => {
     // The command runs as written; only its failure carries the switch.
     vmState({ containers: [], execResult: { exitCode: 1, stdout: "", stderr: "mkdir: cannot create directory: Permission denied", timedOut: false } });
     requests.length = 0;
@@ -296,9 +297,11 @@ describe("openai-compat Local VM tools", () => {
     const result = answer.result;
     expect(result).toContain("exit code 1");
     expect(result).toContain("mkdir: cannot create directory");
-    expect(result).toContain("--- note ---\nThat path is on this computer, and vm_exec runs only inside this bot's Private desktop. This bot works on its Private desktop, not on this computer. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface \"local\", then end your turn");
-    expect(result).toContain(`When the person asks you to keep using this computer, also keep it there: app_settings set, id "bots.settings", value {"botId":"${bot.id}","computer":"local"}`);
-    expect(result).toContain("open Bot's screen in this chat and choose This computer under “Where Ada works”");
+    expect(result).toContain("--- note ---\nThat path is on this computer, and vm_exec runs only inside this bot's Private desktop. No desktop app runs on this server, so it cannot be switched to This computer from here.");
+    expect(result).not.toContain("switch it to This computer");
+    expect(result).not.toContain("select_computer");
+    expect(result).not.toContain("app_settings");
+    expect(result).not.toContain("open Bot's screen in this chat and choose This computer under “Where Ada works”");
     vmState({ containers: [] });
   }, 60_000);
 
