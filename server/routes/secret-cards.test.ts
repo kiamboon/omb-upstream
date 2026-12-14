@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SecretCards } from "../host/secret-cards.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import type { SessionRecord } from "../sessions.ts";
-import { createSecretCardRoutes, secretAnswerRefusal, type SecretAnswerContext } from "./secret-cards.ts";
+import { createSecretCardRoutes, secretAnswerRefusal, secretOwnerFlags, type SecretAnswerContext } from "./secret-cards.ts";
 import type { RouteContext } from "./table.ts";
 
 const session = (scopes: Array<"admin" | "client">): RequestAuth => ({
@@ -13,6 +13,11 @@ const session = (scopes: Array<"admin" | "client">): RequestAuth => ({
 const ADMIN = session(["admin", "client"]);
 const MEMBER = session(["client"]);
 const team = (owner: string | null, person: string | null): SecretAnswerContext => ({ personalCloud: false, shared: true, owner, person });
+// A shared self-hosted server: `owner` is the conversation's recorded starter, and the two flags are what the host
+// computed for this session (secretOwnerFlags).
+const selfHosted = (owner: string | null, person: string | null, flags: { selfOwner: boolean; ownerIsSelf: boolean }): SecretAnswerContext => ({ personalCloud: false, shared: true, owner, person, ...flags });
+const PROFILE = "p:owner-address", PAIRED_PHONE = "p:paired-phone", ADMIN_PAIRING = "p:admin-pairing";
+const CONVERSATION_OWNER_ONLY = "Only the person this conversation belongs to can enter this secret.";
 
 describe("who may type a secret into a card", () => {
   it("is this computer's own app, never a local service", () => {
@@ -34,6 +39,50 @@ describe("who may type a secret into a card", () => {
     expect(secretAnswerRefusal(ADMIN, team("p:ada", "p:boss"))).toBe("Only the person this conversation belongs to can enter this secret.");
     expect(secretAnswerRefusal(ADMIN, team(null, "p:boss"))).toBeNull();
     expect(secretAnswerRefusal(MEMBER, team(null, "p:bob"))).toBe("Only a workspace admin can enter this secret.");
+  });
+
+  // BACK-803: the conversation was started by a device paired without an address, so its starter key is that pairing's
+  // and matches no other session of the owner's.
+  it("is the server's own person in a conversation one of their own devices started", () => {
+    expect(secretAnswerRefusal(ADMIN, selfHosted(PAIRED_PHONE, PROFILE, { selfOwner: true, ownerIsSelf: true }))).toBeNull();
+  });
+
+  it("is not a member in the owner's own conversation", () => {
+    expect(secretAnswerRefusal(MEMBER, selfHosted(PAIRED_PHONE, "p:bob", { selfOwner: false, ownerIsSelf: true }))).toBe(CONVERSATION_OWNER_ONLY);
+  });
+
+  // An invited admin can pair a device with no address, which the server records as one of its own; the asking side
+  // still has to be the address the profile names.
+  it("is not an invited admin on an address-less admin pairing", () => {
+    expect(secretAnswerRefusal(ADMIN, selfHosted(PAIRED_PHONE, ADMIN_PAIRING, { selfOwner: false, ownerIsSelf: true }))).toBe(CONVERSATION_OWNER_ONLY);
+  });
+
+  it("is not the server's own person in a member's conversation", () => {
+    expect(secretAnswerRefusal(ADMIN, selfHosted("p:bob", PROFILE, { selfOwner: true, ownerIsSelf: false }))).toBe(CONVERSATION_OWNER_ONLY);
+  });
+});
+
+describe("the self-hosted flags the host computes", () => {
+  const knownDevice = (key: string) => key === PAIRED_PHONE || key === ADMIN_PAIRING;
+
+  it("names the server's own person, and a conversation one of their own devices started", () => {
+    expect(secretOwnerFlags({ team: false, ownerKey: PROFILE, knownDevice, person: PROFILE, starter: PAIRED_PHONE })).toEqual({ selfOwner: true, ownerIsSelf: true });
+    expect(secretOwnerFlags({ team: false, ownerKey: PROFILE, knownDevice, person: PROFILE, starter: PROFILE }), "or one they started themselves").toEqual({ selfOwner: true, ownerIsSelf: true });
+    expect(secretOwnerFlags({ team: false, ownerKey: PROFILE, knownDevice, person: PROFILE, starter: "p:bob" }), "never a member's").toEqual({ selfOwner: true, ownerIsSelf: false });
+  });
+
+  it("never names an address-less admin pairing the server's own person", () => {
+    expect(secretOwnerFlags({ team: false, ownerKey: PROFILE, knownDevice, person: ADMIN_PAIRING, starter: PAIRED_PHONE })).toEqual({ selfOwner: false, ownerIsSelf: true });
+  });
+
+  it("is both false with no address in the server's profile, and in a conversation with no starter", () => {
+    expect(secretOwnerFlags({ team: false, ownerKey: null, knownDevice, person: PROFILE, starter: PAIRED_PHONE })).toEqual({ selfOwner: false, ownerIsSelf: false });
+    expect(secretOwnerFlags({ team: false, ownerKey: null, knownDevice, person: null, starter: null })).toEqual({ selfOwner: false, ownerIsSelf: false });
+    expect(secretOwnerFlags({ team: false, ownerKey: PROFILE, knownDevice, person: PROFILE, starter: null })).toEqual({ selfOwner: false, ownerIsSelf: false });
+  });
+
+  it("is both false on a team, where the conversation's owner is named there", () => {
+    expect(secretOwnerFlags({ team: true, ownerKey: PROFILE, knownDevice, person: PROFILE, starter: PAIRED_PHONE })).toEqual({ selfOwner: false, ownerIsSelf: false });
   });
 });
 
