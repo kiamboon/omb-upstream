@@ -227,6 +227,21 @@ export function thisComputerSwitch(input: { place: Surface | null; bot: string; 
   return `${where} To use files on this computer, switch it to This computer: ${how}.${keep} No other setting or menu does this, so never name one.`;
 }
 
+/** What a server no desktop app runs (a VPS) says instead of the switch: the move it would order is always refused there. */
+export const NO_DESKTOP_APP_SWITCH = "No desktop app runs on this server, so it cannot be switched to This computer from here.";
+
+/** The switch to This computer, or the sentence above where no desktop app runs. Every reply that carries the switch
+ * decides it here, so a server without the app never orders a move it cannot make: the own-files line of the prompt,
+ * the list_shared_computers reply, and the note vm_exec adds to a command that failed on a host path. `desktopApp` is
+ * what index.ts already passes for the prompt (DESKTOP_MANAGED || desktopComputer.granted()); left out, the switch
+ * speaks as before. `noDesktopApp`: what that server can say instead, appended to the sentence above. */
+export function thisComputerSwitchOrNoDesktopApp(
+  input: { place: Surface | null; bot: string; canSelect: boolean; botId?: string; desktopApp?: boolean },
+  noDesktopApp = "",
+): string {
+  return input.desktopApp === false ? `${NO_DESKTOP_APP_SWITCH}${noDesktopApp}` : thisComputerSwitch(input);
+}
+
 /** A path only this computer's own disk has, by the platform this server runs on; another place never has it. */
 const HOST_PATHS: Partial<Record<NodeJS.Platform, { pattern: RegExp; example: string }>> = {
   win32: { pattern: /(?:^|[\s"'`=(,;|>])(?:[A-Za-z]:[\\/]|\\\\[^\\\s]+\\|%(?:USERPROFILE|HOMEPATH|OneDrive\w*)%)/i, example: "C:\\Users\\…" },
@@ -258,10 +273,9 @@ function ownFilesSentence(own: { bot: string; botId?: string; platform: NodeJS.P
   }
   // Nothing lent, and no desktop app runs here either: naming the switch ordered a move that can never happen, and a
   // bot asked to read a file under the server's own /home called select_computer instead of its file tools.
-  const ownFiles = own.desktopApp === false
-    ? " No desktop app runs on this server, so it cannot be switched to This computer from here. Files this bot can already read, its own working folders and the skill files named in its prompt, are read with its file tools as usual."
-    : ` ${switchLine}`;
-  return ` A file or folder on the person's own computer (${example ? `a path such as ${example}, ` : ""}their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer${unreachable}, and it is never one of the shared computers.${ownFiles}`;
+  const ownFiles = thisComputerSwitchOrNoDesktopApp({ place, bot: own.bot, canSelect, ...(own.botId ? { botId: own.botId } : {}), ...(own.desktopApp === undefined ? {} : { desktopApp: own.desktopApp }) },
+    " Files this bot can already read, its own working folders and the skill files named in its prompt, are read with its file tools as usual.");
+  return ` A file or folder on the person's own computer (${example ? `a path such as ${example}, ` : ""}their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer${unreachable}, and it is never one of the shared computers. ${ownFiles}`;
 }
 
 /** A Cloud home without the shared-computer tools cannot reach the person's own computer at all. */
