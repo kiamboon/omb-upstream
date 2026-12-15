@@ -87,6 +87,8 @@ export function isOwnerDeviceSession(session: Pick<SessionRecord, "email" | "aud
 export interface OwnerDevices {
   /** Whether this key is one of the server's own devices. A key seen live is recorded here before the answer. */
   ownDevice(person: string, sessions: ReadonlyArray<OwnDeviceSession>): boolean;
+  /** Whether this key is already recorded. Reads only: it never records, writes or creates the file. */
+  knownDevice(person: string): boolean;
 }
 
 export function createOwnerDevices(dataDir: string): OwnerDevices {
@@ -108,6 +110,7 @@ export function createOwnerDevices(dataDir: string): OwnerDevices {
     }
   };
   return {
+    knownDevice: (person) => keys.has(person),
     ownDevice(person, sessions) {
       if (keys.has(person)) {
         if (unsaved) record();

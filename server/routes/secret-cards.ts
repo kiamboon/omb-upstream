@@ -20,6 +20,11 @@ export interface SecretAnswerContext {
   owner: string | null;
   /** The person this session is. */
   person: string | null;
+  /** Self-hosted only: this session is signed in with the address the server's profile names. Missing means no. */
+  selfOwner?: boolean;
+  /** Self-hosted only: the conversation's recorded starter is the server's own, so the owner may answer its card.
+   * Missing means no. */
+  ownerIsSelf?: boolean;
 }
 
 /** Stricter than an ordinary card: only the conversation's own person, never another member or an admin on their behalf. */
@@ -28,8 +33,22 @@ function codedSecretAnswerRefusal(auth: RequestAuth, context: SecretAnswerContex
   const admin = auth.scopes.includes("admin");
   if (context.personalCloud) return admin ? null : userError("serverError.secret.cloudOwnerOnly");
   if (!context.shared) return null;
-  if (context.owner) return context.owner === context.person ? null : userError("serverError.secret.conversationOwnerOnly");
+  // BACK-803: a device paired without an address keeps a key of its own, so a conversation it started never matches the
+  // owner's other sessions. On a self-hosted server the owner's own session may answer there (secretOwnerFlags below).
+  if (context.owner) return context.owner === context.person || (context.selfOwner && context.ownerIsSelf) ? null : userError("serverError.secret.conversationOwnerOnly");
   return admin ? null : { error: "Only a workspace admin can enter this secret." };
+}
+
+/** The two self-hosted flags of SecretAnswerContext, from the host's own facts. Both false on a team (CLOUD_TEAM names
+ * the owner itself), with no address in the server's profile, and in a conversation with no recorded starter, so the
+ * rule above is exactly as it was in all three. `knownDevice` is the read-only lookup of <data>/people/owner-devices.json;
+ * that record can also hold the key of an address-less admin pairing an invited admin made, so the owner can answer a
+ * card in a conversation such a device started too. An address-less session is never `selfOwner`: an invited admin can
+ * make one, and it would otherwise answer the owner's cards. */
+export function secretOwnerFlags(input: { team: boolean; ownerKey: string | null; knownDevice: (key: string) => boolean; person: string | null; starter: string | null }): { selfOwner: boolean; ownerIsSelf: boolean } {
+  const { team, ownerKey, person, starter } = input;
+  if (team || ownerKey === null || starter === null) return { selfOwner: false, ownerIsSelf: false };
+  return { selfOwner: person === ownerKey, ownerIsSelf: starter === ownerKey || input.knownDevice(starter) };
 }
 
 export function secretAnswerRefusal(auth: RequestAuth, context: SecretAnswerContext): string | null {

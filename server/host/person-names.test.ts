@@ -189,6 +189,18 @@ describe("the server's own devices", () => {
     expect(JSON.parse(readFileSync(file(dir), "utf8"))).toEqual({ keys: [phoneKey] });
   });
 
+  // BACK-803 reads this record to answer a secret card, and must never record anything on that path.
+  it("is read without recording anything: knownDevice writes nothing, whatever it answers", () => {
+    const dir = dataDir();
+    const devices = createOwnerDevices(dir);
+    expect(devices.knownDevice(phoneKey), "not recorded yet").toBe(false);
+    expect(existsSync(file(dir)), "and nothing is written for an answer of no").toBe(false);
+    expect(devices.ownDevice(phoneKey, [PHONE])).toBe(true);
+    const recorded = readFileSync(file(dir));
+    expect(devices.knownDevice(phoneKey)).toBe(true);
+    expect(readFileSync(file(dir)).equals(recorded), "the record is untouched byte for byte").toBe(true);
+  });
+
   it("answers for an address by the person it belongs to, never by this rule", () => {
     expect(isOwnerDeviceSession({ email: "boss@example.invalid", scopes: ADMIN }), "an admin with an address").toBe(false);
     expect(isOwnerDeviceSession({ email: "boss@example.invalid", audience: "own", scopes: ADMIN }), "even on their own computer").toBe(false);
