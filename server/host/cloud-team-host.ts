@@ -14,6 +14,7 @@ import type { ConversationShares } from "./conversation-shares.ts";
 import { createTeamBoxScope, type TeamBoxBots, type TeamBoxScopeDeps } from "./team-box-scope.ts";
 import type { BoxAudienceScope } from "../bot-box/box.ts";
 import { provideGitAudience } from "../github/git-access.ts";
+import { onlyTheirs, type ActingLine } from "./acting-person.ts";
 
 export interface CloudTeamHostDeps {
   team: CloudTeam | null;
@@ -370,3 +371,30 @@ export function createCloudTeamHost(deps: CloudTeamHostDeps) {
 }
 
 export type CloudTeamHost = ReturnType<typeof createCloudTeamHost>;
+
+type TurnWindowLine = ActingLine & { aside?: unknown };
+
+/** The window a turn's own request line opens: who has written from that line onwards, and whether the line names no
+ * sender and nobody joined it, which is the server's own person. Null when the turn has no request line of its own. */
+export function turnWriterWindow(input: {
+  messages: readonly TurnWindowLine[];
+  group: boolean;
+  room: { requestMessageId?: string; cancelled: boolean } | undefined;
+  direct: { stopped?: boolean; generations: ReadonlySet<string>; automation?: unknown; messageId?: string } | undefined;
+  generation: string;
+}): { unnamed: boolean; writers: Array<string | null> } | null {
+  let messageId: string | undefined;
+  if (input.group) {
+    if (!input.room || input.room.cancelled) return null;
+    messageId = input.room.requestMessageId;
+  } else {
+    const request = input.direct;
+    if (!request || request.stopped || !request.generations.has(input.generation) || request.automation !== undefined) return null;
+    messageId = request.messageId;
+  }
+  const line = messageId ? input.messages.find((message) => message.id === messageId) : undefined;
+  if (!line || line.role !== "user") return null;
+  const unnamed = !line.sender?.id && !line.peerAsk && line.steered !== true && line.relayed !== true && onlyTheirs(input.messages, "", line.at);
+  const writers = [...new Set(input.messages.filter((message) => message.at >= line.at && message.role === "user" && !message.peerAsk && !message.aside).map((message) => message.sender?.id ?? null))];
+  return { unnamed, writers };
+}
