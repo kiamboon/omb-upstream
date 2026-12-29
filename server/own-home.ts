@@ -19,6 +19,11 @@ export interface OwnServerFacts {
   guests?: boolean;
 }
 
+/** The sign-in list's one admin on a server nobody else signs in to: the server's own person, as selfHostedPersonName already reads them. */
+export function soleAdminEmail(admins: readonly string[], shared: boolean): string | undefined {
+  return oneOwner({ managed: false, shared, admins }) ? admins[0]?.trim().toLowerCase() || undefined : undefined;
+}
+
 /** Nobody but one person signs in here: no members, and at most one admin, named by address. */
 export function oneOwner(facts: OwnServerFacts): boolean {
   if (facts.managed || facts.shared) return false;
